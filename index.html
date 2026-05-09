@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batman - El Caballero de la Noche | Gotham City</title>
+    <style>
+        :root {
+            --bat-black: #0a0a0a;
+            --bat-dark-gray: #1a1a1a;
+            --bat-yellow: #f5c518;
+            --bat-yellow-dark: #c49a00;
+            --bat-gray: #2a2a2a;
+            --bat-blue: #1e3a5f;
+            --bat-red: #8b0000;
+            --text-light: #c8c8c8;
+            --text-muted: #888;
+            --glow-yellow: rgba(245, 197, 24, 0.6);
+            --glow-white: rgba(255, 255, 255, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scrollbar-width: thin;
+            scrollbar-color: var(--bat-yellow) var(--bat-black);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bat-black);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--bat-yellow);
+            border-radius: 4px;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: var(--bat-black);
+            color: var(--text-light);
+            overflow-x: hidden;
+            line-height: 1.6;
+            cursor: default;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ============ CANVAS DE LLUVIA ============ */
+        #rainCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            opacity: 0.55;
+        }
+
+        /* ============ CANVAS DE MURCIÉLAGOS ============ */
+        #batsCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9;
+        }
+
+        /* ============ PARTÍCULAS DORADAS ============ */
+        #particlesCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 8;
+        }
+
+        /* ============ NAVEGACIÓN ============ */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 100;
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.4s ease;
+            background: transparent;
+        }
+        .navbar.scrolled {
+            background: rgba(10, 10, 10, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 0.7rem 2rem;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.7);
+            border-bottom: 1px solid rgba(245, 197, 24, 0.2);
+        }
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            z-index: 101;
+        }
+        .nav-logo .bat-symbol {
+            width: 44px;
+            height: 44px;
+            background: var(--bat-yellow);
+            clip-path: polygon(50% 0%, 0% 100%, 20% 65%, 35% 100%, 50% 75%, 65% 100%, 80% 65%, 100% 100%);
+            transition: all 0.4s ease;
+            filter: drop-shadow(0 0 18px var(--glow-yellow));
+            animation: batPulse 2.5s ease-in-out infinite;
+        }
+        @keyframes batPulse {
+            0%,
+            100% {
+                filter: drop-shadow(0 0 18px var(--glow-yellow));
+            }
+            50% {
+                filter: drop-shadow(0 0 35px rgba(245, 197, 24, 1));
+            }
+        }
+        .nav-logo span {
+            font-size: 1.3rem;
+            font-weight: bold;
+            letter-spacing: 3px;
+            color: #fff;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+            align-items: center;
+        }
+        .nav-links a {
+            color: #ccc;
+            text-decoration: none;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            position: relative;
+            transition: color 0.3s;
+            padding: 6px 0;
+        }
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--bat-yellow);
+            transition: width 0.35s ease;
+            box-shadow: 0 0 10px var(--glow-yellow);
+        }
+        .nav-links a:hover {
+            color: #fff;
+        }
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+        .hamburger {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            cursor: pointer;
+            z-index: 101;
+            background: none;
+            border: none;
+            padding: 8px;
+        }
+        .hamburger span {
+            width: 30px;
+            height: 3px;
+            background: var(--bat-yellow);
+            border-radius: 3px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 8px var(--glow-yellow);
+        }
+        .hamburger.active span:nth-child(1) {
+            transform: rotate(45deg) translate(6px, 6px);
+        }
+        .hamburger.active span:nth-child(2) {
+            opacity: 0;
+        }
+        .hamburger.active span:nth-child(3) {
+            transform: rotate(-45deg) translate(6px, -6px);
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                position: fixed;
+                top: 0;
+                right: -100%;
+                width: 70%;
+                height: 100vh;
+                background: rgba(10, 10, 10, 0.97);
+                flex-direction: column;
+                justify-content: center;
+                gap: 2.5rem;
+                transition: right 0.5s cubic-bezier(0.77, 0, 0.175, 1);
+                backdrop-filter: blur(20px);
+                border-left: 1px solid rgba(245, 197, 24, 0.2);
+                z-index: 100;
+            }
+            .nav-links.active {
+                right: 0;
+            }
+            .nav-links a {
+                font-size: 1.2rem;
+            }
+            .hamburger {
+                display: flex;
+            }
+        }
+
+        /* ============ HERO SECTION ============ */
+        .hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0a 60%, #000 100%);
+            overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(circle at 50% 30%, rgba(245, 197, 24, 0.08) 0%, transparent 60%),
+                radial-gradient(circle at 20% 70%, rgba(30, 58, 95, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 60%, rgba(139, 0, 0, 0.08) 0%, transparent 50%);
+            z-index: 1;
+            pointer-events: none;
+            animation: heroGlow 8s ease-in-out infinite;
+        }
+        @keyframes heroGlow {
+            0%,
+            100% {
+                opacity: 0.7;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+
+        /* Bat-señal en el cielo */
+        .bat-signal {
+            position: absolute;
+            top: 8%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 280px;
+            height: 280px;
+            z-index: 2;
+            pointer-events: none;
+            animation: signalFloat 4s ease-in-out infinite;
+        }
+        @keyframes signalFloat {
+            0%,
+            100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            50% {
+                transform: translateX(-50%) translateY(-18px);
+            }
+        }
+        .bat-signal .beam {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 400px;
+            background: linear-gradient(to top,
+                    rgba(245, 197, 24, 0.7) 0%,
+                    rgba(245, 197, 24, 0.35) 30%,
+                    rgba(245, 197, 24, 0.08) 70%,
+                    transparent 100%);
+            clip-path: polygon(20% 0%, 80% 0%, 55% 100%, 45% 100%);
+            animation: beamFlicker 3s ease-in-out infinite;
+            filter: blur(1px);
+        }
+        @keyframes beamFlicker {
+            0%,
+            100% {
+                opacity: 0.8;
+            }
+            30% {
+                opacity: 1;
+            }
+            60% {
+                opacity: 0.6;
+            }
+            85% {
+                opacity: 0.9;
+            }
+        }
+        .bat-signal .signal-bat {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            background: var(--bat-yellow);
+            clip-path: polygon(50% 0%, 0% 100%, 20% 62%, 35% 100%, 50% 72%, 65% 100%, 80% 62%, 100% 100%);
+            filter: drop-shadow(0 0 50px var(--glow-yellow)) drop-shadow(0 0 120px rgba(245, 197, 24, 0.7));
+            animation: signalBatGlow 2s ease-in-out infinite;
+        }
+        @keyframes signalBatGlow {
+            0%,
+            100% {
+                filter: drop-shadow(0 0 50px var(--glow-yellow)) drop-shadow(0 0 120px rgba(245, 197, 24, 0.7));
+            }
+            50% {
+                filter: drop-shadow(0 0 80px rgba(245, 197, 24, 1)) drop-shadow(0 0 180px rgba(245, 197, 24, 0.9));
+            }
+        }
+
+        /* Nubes */
+        .clouds {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 50%;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+        .cloud {
+            position: absolute;
+            background: rgba(20, 20, 30, 0.7);
+            border-radius: 50%;
+            filter: blur(40px);
+        }
+        .cloud:nth-child(1) {
+            width: 300px;
+            height: 120px;
+            top: 15%;
+            left: 10%;
+            animation: cloudDrift 25s linear infinite;
+        }
+        .cloud:nth-child(2) {
+            width: 400px;
+            height: 100px;
+            top: 8%;
+            left: 50%;
+            animation: cloudDrift 30s linear infinite reverse;
+        }
+        .cloud:nth-child(3) {
+            width: 250px;
+            height: 90px;
+            top: 20%;
+            left: 75%;
+            animation: cloudDrift 22s linear infinite;
+        }
+        @keyframes cloudDrift {
+            0% {
+                transform: translateX(0);
+            }
+            100% {
+                transform: translateX(120px);
+            }
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 5;
+            text-align: center;
+            padding: 2rem;
+        }
+        .hero-content h1 {
+            font-size: clamp(3rem, 8vw, 7rem);
+            font-weight: 900;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            color: #fff;
+            text-shadow:
+                0 0 40px rgba(255, 255, 255, 0.5),
+                0 0 80px rgba(245, 197, 24, 0.4),
+                0 0 120px rgba(0, 0, 0, 0.8);
+            animation: titleReveal 1.5s ease-out forwards;
+            line-height: 1;
+        }
+        @keyframes titleReveal {
+            0% {
+                opacity: 0;
+                transform: translateY(40px);
+                letter-spacing: 20px;
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+                letter-spacing: 8px;
+            }
+        }
+        .hero-content .subtitle {
+            font-size: clamp(1rem, 2.5vw, 1.6rem);
+            letter-spacing: 6px;
+            color: var(--bat-yellow);
+            margin-top: 0.5rem;
+            text-shadow: 0 0 30px var(--glow-yellow);
+            animation: fadeInUp 1.5s ease-out 0.4s forwards;
+            opacity: 0;
+        }
+        @keyframes fadeInUp {
+            0% {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .hero-content .tagline {
+            font-size: 1rem;
+            letter-spacing: 4px;
+            color: #999;
+            margin-top: 1.5rem;
+            animation: fadeInUp 1.5s ease-out 0.7s forwards;
+            opacity: 0;
+            font-style: italic;
+        }
+        .hero-btn {
+            display: inline-block;
+            margin-top: 2.5rem;
+            padding: 14px 40px;
+            background: transparent;
+            border: 2px solid var(--bat-yellow);
+            color: var(--bat-yellow);
+            font-size: 0.95rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 1.5s ease-out 1s forwards;
+            opacity: 0;
+            font-family: inherit;
+        }
+        .hero-btn:hover {
+            background: var(--bat-yellow);
+            color: #000;
+            box-shadow: 0 0 40px var(--glow-yellow), 0 0 80px rgba(245, 197, 24, 0.5);
+            transform: translateY(-3px);
+        }
+        .hero-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        .hero-btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        .scroll-indicator {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            animation: bounceDown 2s ease-in-out infinite;
+            cursor: pointer;
+        }
+        .scroll-indicator span {
+            display: block;
+            width: 30px;
+            height: 30px;
+            border-right: 2px solid var(--bat-yellow);
+            border-bottom: 2px solid var(--bat-yellow);
+            transform: rotate(45deg);
+            box-shadow: 0 0 10px var(--glow-yellow);
+        }
+        @keyframes bounceDown {
+            0%,
+            100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            50% {
+                transform: translateX(-50%) translateY(15px);
+            }
+        }
+
+        /* ============ SECCIONES ============ */
+        .section {
+            position: relative;
+            padding: 6rem 2rem;
+            z-index: 5;
+        }
+        .section-dark {
+            background: var(--bat-black);
+        }
+        .section-darker {
+            background: #050505;
+        }
+        .section-title {
+            text-align: center;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            color: #fff;
+            margin-bottom: 1rem;
+            position: relative;
+        }
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 80px;
+            height: 3px;
+            background: var(--bat-yellow);
+            margin: 1rem auto 0;
+            box-shadow: 0 0 15px var(--glow-yellow);
+        }
+        .section-subtitle {
+            text-align: center;
+            color: #999;
+            letter-spacing: 3px;
+            font-size: 0.9rem;
+            margin-bottom: 4rem;
+        }
+
+        /* ============ TARJETAS DE VILLANOS ============ */
+        .villains-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .villain-card {
+            position: relative;
+            background: var(--bat-dark-gray);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            group: true;
+        }
+        .villain-card:hover {
+            transform: translateY(-12px);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 0 2px var(--bat-yellow);
+            border-color: var(--bat-yellow);
+        }
+        .villain-card .card-img {
+            height: 220px;
+            background-size: cover;
+            background-position: center;
+            transition: all 0.5s ease;
+            position: relative;
+        }
+        .villain-card:hover .card-img {
+            transform: scale(1.05);
+        }
+        .villain-card .card-img::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60%;
+            background: linear-gradient(to top, var(--bat-dark-gray) 0%, transparent 100%);
+        }
+        .villain-card .card-body {
+            padding: 1.5rem;
+            position: relative;
+            z-index: 2;
+        }
+        .villain-card .card-body h3 {
+            font-size: 1.5rem;
+            letter-spacing: 3px;
+            color: #fff;
+            margin-bottom: 0.5rem;
+        }
+        .villain-card .card-body p {
+            color: #999;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+        .villain-card .card-body .danger-level {
+            display: inline-block;
+            margin-top: 0.8rem;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            background: rgba(139, 0, 0, 0.5);
+            color: #ff6b6b;
+            border: 1px solid rgba(255, 107, 107, 0.3);
+        }
+
+        /* Fondos de villanos con gradientes (sin imágenes externas) */
+        .joker-bg {
+            background: linear-gradient(135deg, #2d1b3d 0%, #4a1a3a 40%, #1a3a2a 100%);
+            position: relative;
+        }
+        .joker-bg::before {
+            content: '🃏';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            opacity: 0.5;
+            filter: grayscale(0.5);
+        }
+        .bane-bg {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d1f1a 50%, #1a1a1a 100%);
+            position: relative;
+        }
+        .bane-bg::before {
+            content: '💀';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            opacity: 0.5;
+        }
+        .riddler-bg {
+            background: linear-gradient(135deg, #1a2a1a 0%, #1a3a2a 40%, #2a1a3a 100%);
+            position: relative;
+        }
+        .riddler-bg::before {
+            content: '❓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            opacity: 0.5;
+        }
+        .catwoman-bg {
+            background: linear-gradient(135deg, #1a1a2a 0%, #2a1a2a 50%, #1a1a1a 100%);
+            position: relative;
+        }
+        .catwoman-bg::before {
+            content: '🐱';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            opacity: 0.5;
+        }
+
+        /* ============ SECCIÓN DE HABILIDADES ============ */
+        .skills-container {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+        .skill-item {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .skill-label {
+            min-width: 140px;
+            font-size: 0.9rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #ccc;
+            font-weight: bold;
+        }
+        .skill-bar-outer {
+            flex: 1;
+            min-width: 200px;
+            height: 14px;
+            background: #1a1a1a;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .skill-bar-inner {
+            height: 100%;
+            border-radius: 10px;
+            background: linear-gradient(90deg, var(--bat-yellow-dark), var(--bat-yellow));
+            box-shadow: 0 0 15px var(--glow-yellow);
+            transition: width 1.8s cubic-bezier(0.25, 0.8, 0.25, 1);
+            width: 0;
+        }
+        .skill-bar-inner.animated {
+            /* widths set by JS */
+        }
+        .skill-percent {
+            min-width: 45px;
+            text-align: right;
+            font-weight: bold;
+            color: var(--bat-yellow);
+            font-size: 0.9rem;
+        }
+
+        /* ============ FRASE ÉPICA - TYPEWRITER ============ */
+        .quote-section {
+            text-align: center;
+            padding: 4rem 2rem;
+            position: relative;
+            z-index: 5;
+        }
+        .quote-text {
+            font-size: clamp(1.3rem, 3vw, 2rem);
+            font-style: italic;
+            color: #ddd;
+            letter-spacing: 2px;
+            line-height: 1.6;
+            min-height: 80px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+        .quote-author {
+            color: var(--bat-yellow);
+            letter-spacing: 4px;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+        .cursor-blink {
+            display: inline-block;
+            width: 3px;
+            height: 1.2em;
+            background: var(--bat-yellow);
+            margin-left: 4px;
+            animation: blink 0.7s step-end infinite;
+            vertical-align: text-bottom;
+        }
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* ============ BATIMÓVIL / VEHÍCULOS ============ */
+        .vehicles-showcase {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .vehicle-card {
+            background: var(--bat-dark-gray);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            flex: 1;
+            min-width: 250px;
+            max-width: 350px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: all 0.5s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        .vehicle-card:hover {
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(245, 197, 24, 0.4);
+            transform: translateY(-8px);
+        }
+        .vehicle-icon {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+            transition: transform 0.5s ease;
+            display: block;
+        }
+        .vehicle-card:hover .vehicle-icon {
+            transform: scale(1.2) rotate(-5deg);
+            animation: vehicleShake 0.6s ease;
+        }
+        @keyframes vehicleShake {
+            0%,
+            100% {
+                transform: scale(1.2) rotate(-5deg);
+            }
+            25% {
+                transform: scale(1.2) rotate(5deg);
+            }
+            50% {
+                transform: scale(1.2) rotate(-3deg);
+            }
+            75% {
+                transform: scale(1.2) rotate(3deg);
+            }
+        }
+        .vehicle-card h3 {
+            letter-spacing: 3px;
+            color: #fff;
+            margin: 0.5rem 0;
+            font-size: 1.2rem;
+        }
+        .vehicle-card p {
+            color: #888;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+        }
+
+        /* ============ FOOTER ============ */
+        .footer {
+            background: #020202;
+            padding: 3rem 2rem;
+            text-align: center;
+            position: relative;
+            z-index: 5;
+            border-top: 1px solid rgba(245, 197, 24, 0.15);
+        }
+        .footer .footer-bat {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 1rem;
+            animation: batPulse 2.5s ease-in-out infinite;
+        }
+        .footer p {
+            color: #666;
+            letter-spacing: 3px;
+            font-size: 0.8rem;
+        }
+        .footer .gotham-skyline {
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            letter-spacing: 8px;
+            color: #333;
+            word-spacing: 10px;
+        }
+
+        /* ============ TOOLTIP FLOTANTE ============ */
+        .easter-egg {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 50;
+            width: 50px;
+            height: 50px;
+            background: var(--bat-yellow);
+            clip-path: polygon(50% 0%, 0% 100%, 20% 62%, 35% 100%, 50% 72%, 65% 100%, 80% 62%, 100% 100%);
+            cursor: pointer;
+            animation: batPulse 2.5s ease-in-out infinite;
+            transition: transform 0.3s;
+            filter: drop-shadow(0 0 10px var(--glow-yellow));
+        }
+        .easter-egg:hover {
+            transform: scale(1.3) rotate(15deg);
+        }
+        .easter-egg:active {
+            transform: scale(0.8);
+        }
+
+        /* ============ MODAL ============ */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            backdrop-filter: blur(8px);
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .modal-content {
+            background: var(--bat-dark-gray);
+            border: 2px solid var(--bat-yellow);
+            border-radius: 16px;
+            padding: 2.5rem;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 0 60px rgba(245, 197, 24, 0.3);
+            position: relative;
+        }
+        .modal-close {
+            position: absolute;
+            top: 12px;
+            right: 18px;
+            background: none;
+            border: none;
+            color: var(--bat-yellow);
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .modal-close:hover {
+            transform: rotate(90deg);
+        }
+        .modal-content h2 {
+            letter-spacing: 4px;
+            color: #fff;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .modal-content p {
+            color: #aaa;
+            letter-spacing: 1px;
+            line-height: 1.7;
+        }
+
+        /* ============ RESPONSIVE ============ */
+        @media (max-width: 600px) {
+            .hero-content h1 {
+                letter-spacing: 4px;
+            }
+            .bat-signal {
+                width: 180px;
+                height: 180px;
+                top: 12%;
+            }
+            .bat-signal .beam {
+                width: 80px;
+                height: 250px;
+            }
+            .bat-signal .signal-bat {
+                width: 60px;
+                height: 60px;
+            }
+            .section {
+                padding: 3rem 1rem;
+            }
+            .villains-grid {
+                grid-template-columns: 1fr;
+            }
+            .skill-label {
+                min-width: 100px;
+                font-size: 0.7rem;
+                letter-spacing: 1px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Canvas para lluvia -->
+    <canvas id="rainCanvas"></canvas>
+    <!-- Canvas para murciélagos -->
+    <canvas id="batsCanvas"></canvas>
+    <!-- Canvas para partículas doradas -->
+    <canvas id="particlesCanvas"></canvas>
+
+    <!-- Navegación -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-logo" onclick="scrollToTop()">
+            <div class="bat-symbol"></div>
+            <span>Batman</span>
+        </div>
+        <button class="hamburger" id="hamburger" aria-label="Menú">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="navLinks">
+            <li><a href="#hero">Inicio</a></li>
+            <li><a href="#villains">Villanos</a></li>
+            <li><a href="#skills">Habilidades</a></li>
+            <li><a href="#vehicles">Vehículos</a></li>
+            <li><a href="#quote">Legado</a></li>
+        </ul>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="hero">
+        <div class="clouds">
+            <div class="cloud"></div>
+            <div class="cloud"></div>
+            <div class="cloud"></div>
+        </div>
+        <div class="bat-signal">
+            <div class="beam"></div>
+            <div class="signal-bat"></div>
+        </div>
+        <div class="hero-content">
+            <h1>Batman</h1>
+            <p class="subtitle">El Caballero de la Noche</p>
+            <p class="tagline">"No soy un héroe. Soy un símbolo."</p>
+            <a href="#villains" class="hero-btn">Explorar Gotham</a>
+        </div>
+        <div class="scroll-indicator" onclick="document.getElementById('villains').scrollIntoView({behavior:'smooth'})">
+            <span></span>
+        </div>
+    </section>
+
+    <!-- Villanos -->
+    <section class="section section-dark" id="villains">
+        <h2 class="section-title">Galería de Villanos</h2>
+        <p class="section-subtitle">LOS ENEMIGOS QUE FORJARON LA LEYENDA</p>
+        <div class="villains-grid">
+            <div class="villain-card" data-villain="joker">
+                <div class="card-img joker-bg"></div>
+                <div class="card-body">
+                    <h3>Joker</h3>
+                    <p>El Príncipe Payaso del Crimen. Agente del caos, mente impredecible y la obsesión más peligrosa de Gotham.</p>
+                    <span class="danger-level">⚡ Amenaza Extrema</span>
+                </div>
+            </div>
+            <div class="villain-card" data-villain="bane">
+                <div class="card-img bane-bg"></div>
+                <div class="card-body">
+                    <h3>Bane</h3>
+                    <p>El hombre que rompió al murciélago. Fuerza sobrehumana potenciada con veneno y una mente táctica imparable.</p>
+                    <span class="danger-level">💀 Peligro Máximo</span>
+                </div>
+            </div>
+            <div class="villain-card" data-villain="riddler">
+                <div class="card-img riddler-bg"></div>
+                <div class="card-body">
+                    <h3>Riddler</h3>
+                    <p>Edward Nygma, el genio de los acertijos. Cada crimen es un rompecabezas que solo Batman puede resolver.</p>
+                    <span class="danger-level">🧩 Alta Inteligencia</span>
+                </div>
+            </div>
+            <div class="villain-card" data-villain="catwoman">
+                <div class="card-img catwoman-bg"></div>
+                <div class="card-body">
+                    <h3>Catwoman</h3>
+                    <p>Selina Kyle, la ladrona de gatillo ágil. A veces enemiga, a veces aliada... siempre impredecible.</p>
+                    <span class="danger-level">🐾 Antiheroína</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Habilidades -->
+    <section class="section section-darker" id="skills">
+        <h2 class="section-title">Habilidades</h2>
+        <p class="section-subtitle">FORJADO EN LA OSCURIDAD, AFILADO POR LA DISCIPLINA</p>
+        <div class="skills-container">
+            <div class="skill-item">
+                <span class="skill-label">Inteligencia</span>
+                <div class="skill-bar-outer"><div class="skill-bar-inner" data-width="97"></div></div>
+                <span class="skill-percent">97%</span>
+            </div>
+            <div class="skill-item">
+                <span class="skill-label">Combate</span>
+                <div class="skill-bar-outer"><div class="skill-bar-inner" data-width="99"></div></div>
+                <span class="skill-percent">99%</span>
+            </div>
+            <div class="skill-item">
+                <span class="skill-label">Sigilo</span>
+                <div class="skill-bar-outer"><div class="skill-bar-inner" data-width="95"></div></div>
+                <span class="skill-percent">95%</span>
+            </div>
+            <div class="skill-item">
+                <span class="skill-label">Tecnología</span>
+                <div class="skill-bar-outer"><div class="skill-bar-inner" data-width="93"></div></div>
+                <span class="skill-percent">93%</span>
+            </div>
+            <div class="skill-item">
+                <span class="skill-label">Voluntad</span>
+                <div class="skill-bar-outer"><div class="skill-bar-inner" data-width="100"></div></div>
+                <span class="skill-percent">100%</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Vehículos -->
+    <section class="section section-dark" id="vehicles">
+        <h2 class="section-title">El Arsenal</h2>
+        <p class="section-subtitle">TECNOLOGÍA DE VANGUARDIA AL SERVICIO DE LA JUSTICIA</p>
+        <div class="vehicles-showcase">
+            <div class="vehicle-card">
+                <span class="vehicle-icon">🏎️</span>
+                <h3>Batimóvil</h3>
+                <p>Blindaje reforzado, velocidad supersónica y armamento no letal. La máquina definitiva.</p>
+            </div>
+            <div class="vehicle-card">
+                <span class="vehicle-icon">🦇</span>
+                <h3>Batwing</h3>
+                <p>Aeronave de combate con tecnología furtiva. Domina los cielos de Gotham.</p>
+            </div>
+            <div class="vehicle-card">
+                <span class="vehicle-icon">🏍️</span>
+                <h3>Batpod</h3>
+                <p>Motocicleta ágil y letal. Se despliega desde el Batimóvil para persecuciones urbanas.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Frase typewriter -->
+    <section class="quote-section section-darker" id="quote">
+        <p class="quote-text" id="typewriterText"></p>
+        <span class="cursor-blink" id="cursorBlink"></span>
+        <p class="quote-author" id="quoteAuthor"></p>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <span class="footer-bat">🦇</span>
+        <p>GOTHAM CITY · SIEMPRE VIGILANTE</p>
+        <p class="gotham-skyline">▂▃▅▆█ ▃▅▇█▅▃ ▂▃▅▇█▆▃ ▅▇█▅▂ ▃▅▇█▆▃▂</p>
+        <p style="margin-top:1rem; font-size:0.7rem; color:#444;">© 2026 · El Caballero de la Noche · Creado con oscuridad y código</p>
+    </footer>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content">
+            <button class="modal-close" id="modalClose">&times;</button>
+            <h2 id="modalTitle">🦇</h2>
+            <p id="modalText"></p>
+        </div>
+    </div>
+
+    <!-- Easter Egg flotante -->
+    <div class="easter-egg" id="easterEgg" title="¿Listo para la oscuridad?"></div>
+
+    <script>
+        // ============ LLUVIA CON CANVAS ============
+        const rainCanvas = document.getElementById('rainCanvas');
+        const rainCtx = rainCanvas.getContext('2d');
+        let raindrops = [];
+
+        function resizeRainCanvas() {
+            rainCanvas.width = window.innerWidth;
+            rainCanvas.height = window.innerHeight;
+        }
+        resizeRainCanvas();
+        window.addEventListener('resize', resizeRainCanvas);
+
+        function createRaindrops() {
+            const count = Math.floor((rainCanvas.width * rainCanvas.height) / 4000);
+            raindrops = [];
+            for (let i = 0; i < count; i++) {
+                raindrops.push({
+                    x: Math.random() * rainCanvas.width,
+                    y: Math.random() * rainCanvas.height,
+                    length: Math.random() * 25 + 10,
+                    speed: Math.random() * 8 + 4,
+                    opacity: Math.random() * 0.5 + 0.2,
+                    thickness: Math.random() * 1.5 + 0.5,
+                });
+            }
+        }
+        createRaindrops();
+        window.addEventListener('resize', createRaindrops);
+
+        function animateRain() {
+            rainCtx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
+            raindrops.forEach(drop => {
+                rainCtx.beginPath();
+                rainCtx.moveTo(drop.x, drop.y);
+                rainCtx.lineTo(drop.x - 0.3, drop.y + drop.length);
+                rainCtx.strokeStyle = `rgba(180,200,220,${drop.opacity})`;
+                rainCtx.lineWidth = drop.thickness;
+                rainCtx.lineCap = 'round';
+                rainCtx.stroke();
+                drop.y += drop.speed;
+                if (drop.y > rainCanvas.height) {
+                    drop.y = -drop.length;
+                    drop.x = Math.random() * rainCanvas.width;
+                }
+            });
+            requestAnimationFrame(animateRain);
+        }
+        animateRain();
+
+        // ============ MURCIÉLAGOS CON CANVAS ============
+        const batsCanvas = document.getElementById('batsCanvas');
+        const batsCtx = batsCanvas.getContext('2d');
+        let bats = [];
+
+        function resizeBatsCanvas() {
+            batsCanvas.width = window.innerWidth;
+            batsCanvas.height = window.innerHeight;
+        }
+        resizeBatsCanvas();
+        window.addEventListener('resize', resizeBatsCanvas);
+
+        function createBats() {
+            const count = Math.min(Math.floor(window.innerWidth / 150), 15);
+            bats = [];
+            for (let i = 0; i < count; i++) {
+                bats.push({
+                    x: Math.random() * batsCanvas.width,
+                    y: Math.random() * batsCanvas.height * 0.6,
+                    size: Math.random() * 18 + 10,
+                    speedX: (Math.random() - 0.5) * 2.5,
+                    speedY: (Math.random() - 0.5) * 1.5,
+                    wingPhase: Math.random() * Math.PI * 2,
+                    wingSpeed: Math.random() * 0.06 + 0.03,
+                    opacity: Math.random() * 0.5 + 0.3,
+                });
+            }
+        }
+        createBats();
+        window.addEventListener('resize', createBats);
+
+        function drawBat(ctx, x, y, size, wingAngle, opacity) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.fillStyle = `rgba(10,10,10,${opacity})`;
+            ctx.strokeStyle = `rgba(30,30,30,${opacity})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            const wingSpan = size * Math.abs(Math.cos(wingAngle));
+            // Cuerpo
+            ctx.ellipse(0, 0, size * 0.2, size * 0.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Ala izquierda
+            ctx.beginPath();
+            ctx.moveTo(-size * 0.15, -size * 0.2);
+            ctx.quadraticCurveTo(-size * 0.7, -size * 0.8 - wingSpan * 0.3, -size * 0.9, -size * 0.3 - wingSpan * 0.2);
+            ctx.quadraticCurveTo(-size * 0.5, -size * 0.1, -size * 0.15, size * 0.1);
+            ctx.fill();
+            // Ala derecha
+            ctx.beginPath();
+            ctx.moveTo(size * 0.15, -size * 0.2);
+            ctx.quadraticCurveTo(size * 0.7, -size * 0.8 - wingSpan * 0.3, size * 0.9, -size * 0.3 - wingSpan * 0.2);
+            ctx.quadraticCurveTo(size * 0.5, -size * 0.1, size * 0.15, size * 0.1);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function animateBats() {
+            batsCtx.clearRect(0, 0, batsCanvas.width, batsCanvas.height);
+            bats.forEach(bat => {
+                bat.wingPhase += bat.wingSpeed;
+                bat.x += bat.speedX;
+                bat.y += bat.speedY;
+                if (bat.x > batsCanvas.width + 60) bat.x = -60;
+                if (bat.x < -60) bat.x = batsCanvas.width + 60;
+                if (bat.y > batsCanvas.height * 0.7) bat.y = -30;
+                if (bat.y < -60) bat.y = batsCanvas.height * 0.7;
+                drawBat(batsCtx, bat.x, bat.y, bat.size, bat.wingPhase, bat.opacity);
+            });
+            requestAnimationFrame(animateBats);
+        }
+        animateBats();
+
+        // ============ PARTÍCULAS DORADAS ============
+        const particlesCanvas = document.getElementById('particlesCanvas');
+        const particlesCtx = particlesCanvas.getContext('2d');
+        let particles = [];
+
+        function resizeParticlesCanvas() {
+            particlesCanvas.width = window.innerWidth;
+            particlesCanvas.height = window.innerHeight;
+        }
+        resizeParticlesCanvas();
+        window.addEventListener('resize', resizeParticlesCanvas);
+
+        function createParticles() {
+            const count = Math.floor((particlesCanvas.width * particlesCanvas.height) / 25000);
+            particles = [];
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: Math.random() * particlesCanvas.width,
+                    y: Math.random() * particlesCanvas.height,
+                    size: Math.random() * 2.5 + 0.5,
+                    speedY: Math.random() * 0.4 + 0.1,
+                    speedX: (Math.random() - 0.5) * 0.3,
+                    opacity: Math.random() * 0.7 + 0.15,
+                    pulse: Math.random() * Math.PI * 2,
+                    pulseSpeed: Math.random() * 0.02 + 0.005,
+                });
+            }
+        }
+        createParticles();
+        window.addEventListener('resize', createParticles);
+
+        function animateParticles() {
+            particlesCtx.clearRect(0, 0, particlesCanvas.width, particlesCanvas.height);
+            particles.forEach(p => {
+                p.pulse += p.pulseSpeed;
+                const currentOpacity = p.opacity * (0.6 + 0.4 * Math.sin(p.pulse));
+                p.y -= p.speedY;
+                p.x += p.speedX;
+                if (p.y < -10) { p.y = particlesCanvas.height + 10;
+                    p.x = Math.random() * particlesCanvas.width; }
+                if (p.x > particlesCanvas.width + 10) p.x = -10;
+                if (p.x < -10) p.x = particlesCanvas.width + 10;
+                particlesCtx.beginPath();
+                particlesCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                particlesCtx.fillStyle = `rgba(245,197,24,${currentOpacity})`;
+                particlesCtx.fill();
+                // Brillo exterior
+                particlesCtx.beginPath();
+                particlesCtx.arc(p.x, p.y, p.size * 2.5, 0, Math.PI * 2);
+                particlesCtx.fillStyle = `rgba(245,197,24,${currentOpacity * 0.2})`;
+                particlesCtx.fill();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        // ============ NAVBAR SCROLL ============
+        const navbar = document.getElementById('navbar');
+        const hamburger = document.getElementById('hamburger');
+        const navLinks = document.getElementById('navLinks');
+
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 60) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+            // Animar barras de habilidades cuando son visibles
+            checkSkillsVisibility();
+        });
+
+        hamburger.addEventListener('click', () => {
+            hamburger.classList.toggle('active');
+            navLinks.classList.toggle('active');
+        });
+
+        // Cerrar menú al hacer clic en un enlace
+        navLinks.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                hamburger.classList.remove('active');
+                navLinks.classList.remove('active');
+            });
+        });
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ============ ANIMACIÓN DE BARRAS DE HABILIDADES ============
+        let skillsAnimated = false;
+
+        function checkSkillsVisibility() {
+            if (skillsAnimated) return;
+            const skillsSection = document.getElementById('skills');
+            if (!skillsSection) return;
+            const rect = skillsSection.getBoundingClientRect();
+            if (rect.top < window.innerHeight * 0.7 && rect.bottom > 0) {
+                animateSkillBars();
+                skillsAnimated = true;
+            }
+        }
+
+        function animateSkillBars() {
+            const bars = document.querySelectorAll('.skill-bar-inner');
+            bars.forEach(bar => {
+                const targetWidth = bar.getAttribute('data-width');
+                setTimeout(() => {
+                    bar.style.width = targetWidth + '%';
+                }, 200);
+            });
+        }
+        // Chequeo inicial
+        setTimeout(checkSkillsVisibility, 500);
+
+        // ============ TYPEWRITER EFFECT ============
+        const quotes = [
+            { text: "No soy un héroe. Soy un símbolo de que cualquiera puede ser un héroe.", author: "— Batman" },
+            { text: "La noche es más oscura justo antes del amanecer.", author: "— Harvey Dent / Batman" },
+            { text: "No se trata de quién soy por dentro, sino de lo que hago lo que me define.", author: "— Batman" },
+            { text: "A veces la verdad no es lo suficientemente buena. A veces la gente merece más.", author: "— Batman" },
+            { text: "El miedo es una herramienta. Cuando la luz toca el cielo, no solo es una llamada... es una advertencia.",
+                author: "— Batman" },
+        ];
+
+        let currentQuoteIndex = 0;
+        let charIndex = 0;
+        let isDeleting = false;
+        const typewriterText = document.getElementById('typewriterText');
+        const quoteAuthor = document.getElementById('quoteAuthor');
+        const cursorBlink = document.getElementById('cursorBlink');
+
+        function typeWriter() {
+            const currentQuote = quotes[currentQuoteIndex];
+            if (!isDeleting) {
+                typewriterText.textContent = currentQuote.text.substring(0, charIndex);
+                charIndex++;
+                if (charIndex <= currentQuote.text.length) {
+                    setTimeout(typeWriter, 40);
+                } else {
+                    quoteAuthor.textContent = currentQuote.author;
+                    cursorBlink.style.display = 'inline-block';
+                    setTimeout(() => {
+                        isDeleting = true;
+                        typeWriter();
+                    }, 3500);
+                }
+            } else {
+                typewriterText.textContent = currentQuote.text.substring(0, charIndex);
+                charIndex--;
+                if (charIndex >= 0) {
+                    setTimeout(typeWriter, 20);
+                } else {
+                    isDeleting = false;
+                    quoteAuthor.textContent = '';
+                    currentQuoteIndex = (currentQuoteIndex + 1) % quotes.length;
+                    setTimeout(typeWriter, 600);
+                }
+            }
+        }
+        typeWriter();
+
+        // ============ MODAL PARA TARJETAS DE VILLANOS ============
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalText = document.getElementById('modalText');
+        const modalClose = document.getElementById('modalClose');
+
+        const villainInfo = {
+            joker: {
+                title: '🃏 Joker',
+                text: 'El Joker es la antítesis de Batman: el caos frente al orden. Sin identidad fija, sin pasado claro, es un agente del desorden cuyo único objetivo es demostrar que cualquiera puede caer en la locura tras un mal día. Su relación con Batman es una danza eterna de obsesión mutua.'
+            },
+            bane: {
+                title: '💀 Bane',
+                text: 'Nacido en la prisión de Peña Duro, Bane se forjó en la oscuridad absoluta. Con una fuerza sobrehumana aumentada por el Veneno y una mente estratégica brillante, es uno de los pocos villanos que ha derrotado físicamente a Batman, quebrándole la columna en la saga "Knightfall".'
+            },
+            riddler: {
+                title: '❓ Riddler (Edward Nygma)',
+                text: 'Edward Nygma es un genio obsesionado con los acertijos y la necesidad patológica de demostrar su superioridad intelectual. Cada crimen es un rompecabezas diseñado específicamente para desafiar al "detective más grande del mundo". Su compulsión por dejar pistas es su mayor debilidad.'
+            },
+            catwoman: {
+                title: '🐱 Catwoman (Selina Kyle)',
+                text: 'Selina Kyle camina en la delgada línea entre el crimen y la redención. Ladrona experta con un código moral propio, su relación con Batman oscila entre el romance, la alianza y el conflicto. Es una de las pocas personas que conoce la verdadera identidad del murciélago.'
+            },
+        };
+
+        document.querySelectorAll('.villain-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const villain = card.getAttribute('data-villain');
+                const info = villainInfo[villain];
+                if (info) {
+                    modalTitle.textContent = info.title;
+                    modalText.textContent = info.text;
+                    modalOverlay.classList.add('active');
+                }
+            });
+        });
+
+        modalClose.addEventListener('click', () => {
+            modalOverlay.classList.remove('active');
+        });
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                modalOverlay.classList.remove('active');
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+                modalOverlay.classList.remove('active');
+            }
+        });
+
+        // ============ EASTER EGG ============
+        const easterEgg = document.getElementById('easterEgg');
+        let clickCount = 0;
+        easterEgg.addEventListener('click', () => {
+            clickCount++;
+            if (clickCount >= 5) {
+                // Activar modo "fiesta" de murciélagos
+                for (let i = 0; i < 30; i++) {
+                    bats.push({
+                        x: Math.random() * batsCanvas.width,
+                        y: Math.random() * batsCanvas.height * 0.5,
+                        size: Math.random() * 25 + 12,
+                        speedX: (Math.random() - 0.5) * 6,
+                        speedY: (Math.random() - 0.5) * 4,
+                        wingPhase: Math.random() * Math.PI * 2,
+                        wingSpeed: Math.random() * 0.1 + 0.05,
+                        opacity: Math.random() * 0.7 + 0.3,
+                    });
+                }
+                // Destello
+                document.body.style.transition = 'background 0.3s';
+                document.body.style.background = '#1a1a00';
+                setTimeout(() => {
+                    document.body.style.background = '';
+                }, 400);
+                clickCount = 0;
+                // Mensaje en consola
+                console.log('🦇 La señal ha sido activada. Batman está en camino... 🦇');
+            }
+        });
+
+        // ============ EFECTO PARALLAX EN HERO ============
+        window.addEventListener('scroll', () => {
+            const hero = document.querySelector('.hero');
+            const batSignal = document.querySelector('.bat-signal');
+            if (hero && batSignal && window.scrollY < window.innerHeight) {
+                const scrollVal = window.scrollY;
+                batSignal.style.transform = `translateX(-50%) translateY(${-scrollVal * 0.15}px)`;
+                hero.style.backgroundPositionY = scrollVal * 0.3 + 'px';
+            }
+        });
+
+        // ============ SONIDO DE HOVER (visual feedback) ============
+        document.querySelectorAll('.hero-btn, .villain-card, .vehicle-card').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                // Pequeño efecto de vibración en el easter egg
+                const ee = document.getElementById('easterEgg');
+                if (ee) {
+                    ee.style.transform = 'scale(1.05)';
+                    setTimeout(() => { ee.style.transform = ''; }, 150);
+                }
+            });
+        });
+
+        console.log('%c🦇 %cBATMAN %c- %cEl Caballero de la Noche %c🦇',
+            'font-size:20px;', 'font-size:24px;font-weight:bold;color:#f5c518;',
+            'color:#ccc;', 'color:#fff;letter-spacing:2px;', 'font-size:20px;');
+        console.log('%cGotham City te observa... siempre.',
+            'color:#888;font-style:italic;letter-spacing:2px;');
+    </script>
+</body>
+</html>
